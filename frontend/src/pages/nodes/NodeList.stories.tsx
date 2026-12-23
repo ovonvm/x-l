@@ -25,7 +25,6 @@ function chooseStatusFilter(doc: Document, label: string) {
 }
 
 function Fixture({ rtl, heldBack }: { rtl?: boolean; heldBack?: boolean }) {
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [now] = useState(Date.now);
   const nodes: NodeRecord[] = [
     {
@@ -107,16 +106,12 @@ function Fixture({ rtl, heldBack }: { rtl?: boolean; heldBack?: boolean }) {
         <NodeSummary nodes={nodes} fleet={counts} nodesUpdatedAt={now} />
         <NodeList
           nodes={nodes}
-          selectedIds={selectedIds}
-          onSelectionChange={setSelectedIds}
           onAdd={noop}
           onMtls={noop}
           onEdit={noop}
           onDelete={noop}
           onProbe={noop}
           onToggleEnable={noop}
-          onUpdateNode={noop}
-          onUpdateSelected={noop}
           onRestart={noop}
         />
       </div>

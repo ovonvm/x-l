@@ -15,6 +15,7 @@ const LONG_COMMENT =
   'Primary production workstation with multi-region routing, a backup relay and long operator notes';
 const SEEN_AT = Date.UTC(2026, 11, 7, 22, 42, 0);
 const GB = 1024 ** 3;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const SHARE_REMARKS = ['Main-server-Netherlands-xhttp-1', 'Main-server-Netherlands-xhttp-2'];
 const SHARE_LINKS = SHARE_REMARKS.map(
   (remark) =>

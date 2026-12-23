@@ -141,8 +141,6 @@ describe('NodeList shared routing', () => {
     renderWithProviders(
       <NodeList
         nodes={nodes}
-        selectedIds={[]}
-        onSelectionChange={noop}
         onAdd={noop}
         onMtls={noop}
         onRouting={onRouting}
@@ -150,8 +148,6 @@ describe('NodeList shared routing', () => {
         onDelete={noop}
         onProbe={noop}
         onToggleEnable={noop}
-        onUpdateNode={noop}
-        onUpdateSelected={noop}
         onRestart={noop}
       />,
     );
