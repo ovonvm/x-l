@@ -1,0 +1,18 @@
+#!/sbin/openrc-run
+
+command="/usr/local/x-ui/x-ui"
+command_background=true
+pidfile="/run/x-ui.pid"
+description="x-l 面板服务"
+procname="x-ui"
+depend() {
+    need net
+}
+start_pre() {
+    cd /usr/local/x-ui || return 1
+}
+reload() {
+    ebegin "正在重载 ${RC_SVCNAME}"
+    kill -USR1 "$(cat "$pidfile")"
+    eend $?
+}

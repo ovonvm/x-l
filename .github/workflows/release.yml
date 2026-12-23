@@ -1,0 +1,233 @@
+name: Build x-l offline packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux:
+    name: Build Linux ${{ matrix.platform }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: amd64
+            bootlin_arch: x86-64
+            xray_asset: Xray-linux-64.zip
+          - platform: arm64
+            bootlin_arch: aarch64
+            xray_asset: Xray-linux-arm64-v8a.zip
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend bundle
+        run: |
+          npm ci
+          npm run build
+        working-directory: frontend
+
+      # The frontend must be built first because go:embed consumes internal/web/dist.
+      - name: Build x-l for Linux
+        env:
+          GOOS: linux
+          GOARCH: ${{ matrix.platform }}
+          BOOTLIN_ARCH: ${{ matrix.bootlin_arch }}
+          XRAY_ASSET: ${{ matrix.xray_asset }}
+        run: |
+          set -euo pipefail
+          CURL_RETRY="--retry 5 --retry-all-errors --retry-delay 3"
+          fetch() { wget -q --tries=5 --waitretry=10 --retry-on-http-error=429,500,502,503 "$@"; }
+          export CGO_ENABLED=1
+
+          # Cross-compile with the Bootlin musl toolchains, then link statically.
+          TARBALL_BASE="https://toolchains.bootlin.com/downloads/releases/toolchains/${BOOTLIN_ARCH}/tarballs/"
+          TARBALL_URL=$(curl -fsSL $CURL_RETRY "$TARBALL_BASE" | grep -oE "${BOOTLIN_ARCH}--musl--stable-[^\"]+\.tar\.xz" | sort -r | head -n1)
+          test -n "$TARBALL_URL"
+          curl -fL -sS $CURL_RETRY -o "/tmp/$TARBALL_URL" "$TARBALL_BASE/$TARBALL_URL"
+          tar -xf "/tmp/$TARBALL_URL" -C /tmp
+          TOOLCHAIN_DIR=$(find /tmp -maxdepth 1 -type d -name "${BOOTLIN_ARCH}--musl--stable-*" | head -n1)
+          export PATH="$(realpath "$TOOLCHAIN_DIR")/bin:$PATH"
+          export CC=$(realpath "$(find "$TOOLCHAIN_DIR/bin" -name '*-gcc.br_real' -type f -executable | head -n1)")
+          test -x "$CC"
+          go build -buildvcs=true -ldflags "-w -s -linkmode external -extldflags '-static'" -o xui-release -v .
+          file xui-release
+
+          mkdir -p x-ui/bin
+          cp xui-release x-ui/x-ui
+          cp install.sh x-ui.sh x-ui.service.debian x-ui.service.arch x-ui.service.rhel x-ui/
+          cd x-ui/bin
+
+          # Local runtime binaries and routing data are fetched only during this CI build.
+          XRAY_URL="https://github.com/XTLS/Xray-core/releases/download/v26.12.22/"
+          fetch "${XRAY_URL}${XRAY_ASSET}"
+          unzip -q "${XRAY_ASSET}"
+          rm -f "${XRAY_ASSET}" geoip.dat geosite.dat
+          fetch https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat
+          fetch https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
+          mv xray "xray-linux-${GOARCH}"
+
+          MTG_MULTI_VER=$(curl -sf $CURL_RETRY -o /dev/null -w '%{redirect_url}' "https://github.com/mhsanaei/mtg-multi/releases/latest" | sed -n 's#.*/releases/tag/##p')
+          test -n "$MTG_MULTI_VER"
+          MTG_PKG="mtg-multi-${MTG_MULTI_VER#v}-linux-${GOARCH}"
+          curl -fsSL $CURL_RETRY -o "${MTG_PKG}.tar.gz" "https://github.com/mhsanaei/mtg-multi/releases/download/${MTG_MULTI_VER}/${MTG_PKG}.tar.gz"
+          tar -xzf "${MTG_PKG}.tar.gz"
+          mv "${MTG_PKG}/mtg-multi" "mtg-linux-${GOARCH}"
+          rm -rf "${MTG_PKG}" "${MTG_PKG}.tar.gz"
+          cd ../..
+
+      - name: Package Linux artifacts
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          NAME="x-l-linux-${PLATFORM}"
+          tar -zcf "${NAME}.tar.gz" x-ui
+          sha256sum "${NAME}.tar.gz" > "${NAME}.tar.gz.sha256"
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: x-l-linux-${{ matrix.platform }}
+          path: |
+            ./x-l-linux-${{ matrix.platform }}.tar.gz
+            ./x-l-linux-${{ matrix.platform }}.tar.gz.sha256
+
+      - name: Attach Linux packages to tag release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          tag: ${{ github.ref_name }}
+          file: x-l-linux-${{ matrix.platform }}.tar.gz*
+          file_glob: true
+          overwrite: true
+          prerelease: true
+
+  build-windows:
+    name: Build Windows amd64
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend bundle
+        shell: pwsh
+        run: |
+          npm ci
+          npm run build
+        working-directory: frontend
+
+      - name: Install MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-sqlite3
+            mingw-w64-ucrt-x86_64-pkg-config
+
+      - name: Build x-l for Windows (CGO)
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          export PATH="/c/hostedtoolcache/windows/go/$(ls /c/hostedtoolcache/windows/go | sort -V | tail -n1)/x64/bin:$PATH"
+          export CGO_ENABLED=1 GOOS=windows GOARCH=amd64 CC=x86_64-w64-mingw32-gcc
+          go version
+          PANEL_VERSION=$(tr -d '[:space:]' < internal/config/version)
+          go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64 --product-version "$PANEL_VERSION" --file-version "$PANEL_VERSION"
+          go build -buildvcs=true -ldflags "-w -s" -o xui-release.exe -v .
+
+      - name: Collect local runtime resources
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $retry = @{ MaximumRetryCount = 5; RetryIntervalSec = 10 }
+          New-Item -ItemType Directory -Path x-ui\bin -Force | Out-Null
+          Copy-Item xui-release.exe x-ui\x-l.exe
+          Set-Location x-ui\bin
+
+          $Xray_URL = "https://github.com/XTLS/Xray-core/releases/download/v26.12.22/"
+          Invoke-WebRequest @retry -Uri "${Xray_URL}Xray-windows-64.zip" -OutFile "Xray-windows-64.zip"
+          Expand-Archive -Path "Xray-windows-64.zip" -DestinationPath .
+          Remove-Item "Xray-windows-64.zip"
+          Remove-Item geoip.dat, geosite.dat -ErrorAction SilentlyContinue
+          Invoke-WebRequest @retry -Uri "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat" -OutFile "geoip.dat"
+          Invoke-WebRequest @retry -Uri "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat" -OutFile "geosite.dat"
+          Rename-Item xray.exe xray-windows-amd64.exe
+
+          $MTG_MULTI_VER = (curl.exe -sf --retry 5 --retry-all-errors --retry-delay 3 -o NUL -w '%{redirect_url}' "https://github.com/mhsanaei/mtg-multi/releases/latest") -replace '^.*/releases/tag/', ''
+          if (-not $MTG_MULTI_VER -or $MTG_MULTI_VER -notmatch '^v[\d.]+$') { throw "could not resolve the latest mtg-multi release tag" }
+          $MTG_PKG = "mtg-multi-$($MTG_MULTI_VER.TrimStart('v'))-windows-amd64"
+          curl.exe -sfLRO --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/mhsanaei/mtg-multi/releases/download/$MTG_MULTI_VER/$MTG_PKG.zip"
+          Expand-Archive -Path "$MTG_PKG.zip" -DestinationPath "mtg-tmp" -Force
+          Move-Item "mtg-tmp/$MTG_PKG/mtg-multi.exe" "mtg-windows-amd64.exe"
+          Remove-Item -Recurse -Force "mtg-tmp", "$MTG_PKG.zip"
+          Set-Location ../..
+          Copy-Item -Path .\windows_files\* -Destination .\x-ui -Recurse
+
+      - name: Package Windows artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $name = "x-l-windows-amd64.zip"
+          Compress-Archive -Path .\x-ui -DestinationPath $name
+          $hash = (Get-FileHash $name -Algorithm SHA256).Hash.ToLower()
+          [IO.File]::WriteAllText("$PWD\$name.sha256", "$hash  $name`n")
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: x-l-windows-amd64
+          path: |
+            ./x-l-windows-amd64.zip
+            ./x-l-windows-amd64.zip.sha256
+
+      - name: Attach Windows package to tag release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          tag: ${{ github.ref_name }}
+          file: x-l-windows-amd64.zip*
+          file_glob: true
+          overwrite: true
+          prerelease: true

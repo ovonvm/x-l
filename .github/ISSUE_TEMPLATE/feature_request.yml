@@ -1,0 +1,24 @@
+name: 功能建议
+description: 为 x-l 提出改进建议
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 使用场景
+      description: 当前遇到什么不便？希望解决什么问题？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 描述期望的交互或行为，以及是否有替代方案。
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交确认
+      options:
+        - label: 此建议不涉及恢复在线升级、在线安装、广告或已移除的功能。
+          required: true

@@ -1,0 +1,51 @@
+name: 问题反馈
+description: 报告使用中遇到的异常或缺陷（请勿粘贴密码、令牌、订阅密钥等敏感信息）
+body:
+  - type: markdown
+    attributes:
+      value: 提交前请确认已使用最新构建，并尽量提供可重复验证的信息。
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 实际发生了什么？期望的结果是什么？
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      placeholder: 1. 打开相应页面；2. 执行操作；3. 描述实际结果。
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: 运行环境
+      options:
+        - Linux amd64
+        - Linux arm64
+        - Windows amd64
+        - Docker（amd64 或 arm64）
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 面板版本
+      placeholder: 例如 v3.13.0
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志或截图
+      description: 请先隐藏服务器地址、账号、密钥、令牌等敏感信息。
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交确认
+      options:
+        - label: 已搜索现有问题，未发现重复反馈。
+          required: true
+        - label: 已确认内容不含密码、令牌或订阅密钥等敏感信息。
+          required: true

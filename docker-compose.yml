@@ -1,0 +1,38 @@
+services:
+  x-l:
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    container_name: x-l_app
+    # 可选的主机名
+    # hostname: yourhostname
+    # 可选的硬内存上限。设置后面板按该上限推导 Go 软限制（GOMEMLIMIT，约为上限的 90%），
+    # 在触发 OOM 之前主动回收。
+    # mem_limit: 512m
+    #
+    # AmneziaWG 以内嵌的 gVisor 用户态网络栈运行，不需要内核模块或额外宿主机工具；
+    # 发布其 UDP 监听端口即可使用。
+    volumes:
+      - $PWD/db/:/etc/x-ui/
+      - $PWD/cert/:/root/cert/
+    environment:
+      XRAY_VMESS_AEAD_FORCED: "false"
+      # 离线镜像不包含 fail2ban，IP 限制只记录/断开连接而不调用 iptables 封禁。
+      XUI_ENABLE_FAIL2BAN: "false"
+      # 内存调优：面板通过 GOGC 和定期释放控制内存；不会按宿主机总内存自动设置软限制。
+      # XUI_GOGC: "75"                    # 越低越省内存、略增 CPU；GOGC 环境变量优先
+      # XUI_MEMORY_RELEASE_INTERVAL: "10"  # 两次 FreeOSMemory 之间的分钟数；0 为禁用
+      # Go 内存软限制（仅按显式预算或真实 cgroup/mem_limit 生效），任选其一：
+      # XUI_MEMORY_LIMIT: "400"           # 单位 MiB
+      # GOMEMLIMIT: "400MiB"              # Go 语法，优先于 XUI_MEMORY_LIMIT
+      # XUI_PPROF: "true"                # 在 127.0.0.1:6060 暴露 pprof
+      # XUI_INIT_WEB_BASE_PATH: "/"
+      # XUI_PORT: "8080"
+      # 如需使用 PostgreSQL，可在此配置外部数据库连接（默认使用 SQLite）。
+      # XUI_DB_TYPE: "postgres"
+      # XUI_DB_DSN: "postgres://xui:xui@db:5432/xui?sslmode=disable"
+    tty: true
+    ports:
+      # 设置 XUI_PORT 后，请把容器端口映射为相同值（例如 "8080:8080"）。
+      - "2053:2053"
+    restart: unless-stopped
