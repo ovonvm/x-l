@@ -15,11 +15,11 @@ LOGI() { echo -e "${green}[信息] $*${plain}"; }
 is_port_in_use() {
     local port="$1"
     if command -v ss > /dev/null 2>&1; then
-        ss -ltn 2> /dev/null | awk -v p=":${port}$" '$4 ~ p {exit 0} END {exit 1}'
+        ss -ltn 2> /dev/null | awk -v p=":${port}$" '$4 ~ p {found=1} END {exit !found}'
         return
     fi
     if command -v netstat > /dev/null 2>&1; then
-        netstat -lnt 2> /dev/null | awk -v p=":${port} " '$4 ~ p {exit 0} END {exit 1}'
+        netstat -lnt 2> /dev/null | awk -v p=":${port} " '$4 ~ p {found=1} END {exit !found}'
         return
     fi
     if command -v lsof > /dev/null 2>&1; then
@@ -57,7 +57,7 @@ before_show_menu() {
     echo; read -rp "按回车键返回主菜单……" _xui_dummy || true; show_menu
 }
 
-delete_script() { rm -f "$0"; exit 1; }
+delete_script() { rm -f "$0"; exit 0; }
 
 xui_env_file_path() {
     case "${release}" in ubuntu | debian | armbian) echo "/etc/default/x-ui" ;; arch | manjaro | parch | alpine) echo "/etc/conf.d/x-ui" ;; *) echo "/etc/sysconfig/x-ui" ;; esac
@@ -79,9 +79,9 @@ refresh_install_result() {
     settings=$("${xui_folder}/x-ui" setting -show 2>/dev/null) || return 1
     port=$(printf "%s\n" "$settings" | awk '$1=="port:" {print $2}')
     path=$(printf "%s\n" "$settings" | awk '$1=="webBasePath:" {print $2}')
-    token=$("${xui_folder}/x-ui" setting -getApiToken 2>/dev/null | awk '/^apiToken:/ {print $2; exit}')
-    new_user="${new_user:-$old_user}"; new_pass="${new_pass:-$old_pass}"; token="${token:-$old_token}"; port="${port:-$old_port}"; path="${path:-$old_path}"
-    host=$(printf "%s" "$old_url" | sed -E "s#^https?://##; s#[:/].*$##")
+    new_user="${new_user:-$old_user}"; new_pass="${new_pass:-$old_pass}"; token="${old_token}"; port="${port:-$old_port}"; path="${path:-$old_path}"
+    path="${path#/}"; path="${path%/}"
+    host=$(printf "%s" "$old_url" | sed -E 's#^https?://##; s#[:/].*$##')
     [[ -z "$host" ]] && host=$(hostname -I 2>/dev/null | awk '{print $1}'); [[ -z "$host" ]] && host="127.0.0.1"
     url="http://${host}:${port}/${path}"
     mkdir -p /etc/x-ui || return 1; tmp_file="${result_file}.tmp.$$"
@@ -98,19 +98,34 @@ uninstall() {
 
 reset_user() {
     confirm "确定要重置面板的用户名和密码吗？" "n" || { [[ $# == 0 ]] && show_menu; return 0; }
-    local config_account="" config_password="" twoFactorConfirm="" output=""
-    read -rp "请输入新的登录用户名 [留空则随机生成]：" config_account; [[ -z "$config_account" ]] && config_account=$(gen_random_string 10)
-    read -rp "请输入新的登录密码 [留空则随机生成]：" config_password; [[ -z "$config_password" ]] && config_password=$(gen_random_string 18)
-    read -rp "是否同时关闭当前已配置的两步验证？(y/n)：" twoFactorConfirm
-    if [[ "$twoFactorConfirm" == "y" || "$twoFactorConfirm" == "Y" ]]; then
-        if output=$("${xui_folder}/x-ui" setting -username "$config_account" -password "$config_password" -resetTwoFactor=true 2>&1); then echo -e "${green}两步验证已关闭。${plain}"; else LOGE "重置用户名和密码失败：$output"; return 1; fi
+    local config_account="" config_password="" twoFactorConfirm="" output="" reset_twofa=false
+    read -rp "请输入新的登录用户名 [留空则随机生成]：" config_account || return 1
+    [[ -z "$config_account" ]] && config_account=$(gen_random_string 10)
+    read -rp "请输入新的登录密码 [留空则随机生成]：" config_password || return 1
+    [[ -z "$config_password" ]] && config_password=$(gen_random_string 18)
+    read -rp "是否同时关闭当前已配置的两步验证？(y/n)：" twoFactorConfirm || return 1
+    [[ "$twoFactorConfirm" == "y" || "$twoFactorConfirm" == "Y" ]] && reset_twofa=true
+    if [[ "$reset_twofa" == "true" ]]; then
+        if ! output=$("${xui_folder}/x-ui" setting -username "$config_account" -password "$config_password" -resetTwoFactor=true 2>&1); then LOGE "重置用户名和密码失败：$output"; return 1; fi
     else
         if ! output=$("${xui_folder}/x-ui" setting -username "$config_account" -password "$config_password" 2>&1); then LOGE "重置用户名和密码失败：$output"; return 1; fi
+    fi
+    # CLI 会逐项打印失败信息，但退出码仍为 0；只有确认凭据更新成功才写入安装信息。
+    if ! grep -Fxq "Username and password updated successfully" <<< "$output"; then
+        LOGE "重置用户名和密码失败：$output"
+        return 1
     fi
     refresh_install_result "$config_account" "$config_password" || LOGD "未能同步更新安装信息文件，请自行妥善保存新凭据。"
     echo -e "新的登录用户名：${green}${config_account}${plain}"
     echo -e "新的登录密码：${green}${config_password}${plain}"
     echo -e "${yellow}请妥善保存以上凭据！${plain}"
+    if [[ "$reset_twofa" == "true" ]]; then
+        if grep -Fxq "Two-factor authentication reset successfully" <<< "$output"; then
+            echo -e "${green}两步验证已关闭。${plain}"
+        else
+            LOGE "用户名和密码已更新，但关闭两步验证失败，请检查日志：$output"
+        fi
+    fi
     confirm_restart
 }
 
@@ -163,8 +178,20 @@ reset_webbasepath() {
 
 reset_config() {
     confirm "确定要重置所有面板设置吗？账号数据不会丢失，用户名和密码不会改变。" "n" || { [[ $# == 0 ]] && show_menu; return 0; }
-    "${xui_folder}/x-ui" setting -reset
-    echo -e "${green}所有面板设置已恢复默认值。${plain}"
+    local output
+    if ! output=$("${xui_folder}/x-ui" setting -reset 2>&1) || ! grep -Fxq "Settings successfully reset." <<< "$output"; then
+        LOGE "重置面板设置失败：$output"
+        [[ $# == 0 ]] && before_show_menu
+        return 1
+    fi
+    refresh_install_result || LOGD "未能同步更新安装信息文件，请选择“查看当前设置”获取最新的端口和访问路径。"
+    echo -e "${green}所有面板设置已恢复默认值，账号数据未丢失。${plain}"
+    if grep -q "^Warning:" <<< "$output"; then
+        LOGE "检测到默认监听端口与现有入站冲突，重启后面板或 Xray 可能无法正常启动。"
+        LOGE "请先通过“查看当前设置”确认端口，并修改冲突的入站或调整面板端口。"
+        [[ $# == 0 ]] && before_show_menu
+        return 0
+    fi
     confirm_restart
 }
 
@@ -179,7 +206,7 @@ check_config() {
     if [[ -r "$result_file" ]]; then
         local saved_out; saved_out=$(source "$result_file" >/dev/null 2>&1; printf "%s\n%s\n%s\n%s\n%s" "${XUI_USERNAME:-}" "${XUI_PASSWORD:-}" "${XUI_API_TOKEN:-}" "${XUI_ACCESS_URL:-}" "${XUI_DB_TYPE:-}")
         { IFS= read -r saved_user; IFS= read -r saved_pass; IFS= read -r saved_token; IFS= read -r saved_url; IFS= read -r saved_db; } <<< "$saved_out"
-        server_ip=$(printf "%s" "$saved_url" | sed -E "s#^https?://##; s#[:/].*$##")
+        server_ip=$(printf "%s" "$saved_url" | sed -E 's#^https?://##; s#[:/].*$##')
     fi
     [[ -z "$server_ip" ]] && server_ip="${XUI_SERVER_IP:-$(hostname -I 2>/dev/null | awk '{print $1}')}"; [[ -z "$server_ip" ]] && server_ip="127.0.0.1"
     echo -e "${green}================ 当前面板设置 ================${plain}"
@@ -187,7 +214,9 @@ check_config() {
     echo -e "数据库：SQLite（/etc/x-ui/x-ui.db）"
     echo -e "面板端口：${green}${port}${plain}"
     echo -e "WebBasePath：${green}${wbp}${plain}"
-    echo -e "访问地址：${green}http://${server_ip}:${port}/${wbp}/${plain}"
+    local access_url="http://${server_ip}:${port}/"
+    [[ -n "$wbp" ]] && access_url+="${wbp}/"
+    echo -e "访问地址：${green}${access_url}${plain}"
     if [[ -n "$saved_user" && -n "$saved_pass" ]]; then
         echo -e "登录用户名：${green}${saved_user}${plain}"
         echo -e "登录密码：${green}${saved_pass}${plain}"
@@ -202,23 +231,39 @@ check_config() {
 }
 set_port() {
     echo -n "请输入端口号 [1-65535]："
-    read -r port
+    read -r port || return 1
     if [[ -z "${port}" ]]; then
         LOGD "已取消"
-        before_show_menu
-    else
-        local output
-        output=$(${xui_folder}/x-ui setting -port "${port}" 2>&1)
-        echo "${output}"
-        # The panel refuses a port one of its own inbounds listens on.
-        if ! grep -Fxq "Port set successfully: ${port}" <<< "${output}"; then
-            LOGE "端口未更改。"
-            before_show_menu
-            return
-        fi
-        echo -e "端口已设置，请立即重启面板，然后使用新端口 ${green}${port}${plain} 访问网页面板。"
-        confirm_restart
+        [[ $# == 0 ]] && before_show_menu
+        return 0
     fi
+    local output
+    if ! [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] || (( 10#$port < 1 || 10#$port > 65535 )); then
+        LOGE "端口号无效，请输入 1-65535 之间的整数。"
+        [[ $# == 0 ]] && before_show_menu
+        return 0
+    fi
+    if (( 10#$port == 2096 )); then
+        LOGE "2096 是订阅服务的默认端口，请更换其他端口。"
+        [[ $# == 0 ]] && before_show_menu
+        return 0
+    fi
+    if is_port_in_use "$port"; then
+        LOGE "端口 ${port} 已被占用，请更换其他端口。"
+        [[ $# == 0 ]] && before_show_menu
+        return 0
+    fi
+    output=$(${xui_folder}/x-ui setting -port "${port}" 2>&1)
+    echo "${output}"
+    # 面板会拒绝与订阅端口或已启用入站冲突的端口。
+    if ! grep -Fxq "Port set successfully: ${port}" <<< "${output}"; then
+        LOGE "端口未更改。"
+        [[ $# == 0 ]] && before_show_menu
+        return 0
+    fi
+    refresh_install_result || LOGD "未能同步更新安装信息文件，请记录新的面板端口：${port}"
+    echo -e "端口已设置，请立即重启面板，然后使用新端口 ${green}${port}${plain} 访问网页面板。"
+    confirm_restart
 }
 
 start() {
@@ -412,7 +457,7 @@ disable() {
         systemctl disable x-ui
     fi
     if [[ $? == 0 ]]; then
-        LOGI "x-ui Autostart 已取消 successfully"
+        LOGI "x-ui 已成功取消开机自启。"
     else
         LOGE "x-ui 取消开机自启失败。"
     fi
@@ -426,7 +471,7 @@ show_log() {
     if [[ $release == "alpine" ]]; then
         echo -e "${green}\t1.${plain} 调试日志"
         echo -e "${green}\t0.${plain} 返回主菜单"
-        read -rp "请选择：" choice
+        read -rp "请选择：" choice || return 0
 
         case "$choice" in
             0)
@@ -447,7 +492,7 @@ show_log() {
         echo -e "${green}\t1.${plain} 调试日志"
         echo -e "${green}\t2.${plain} 清空全部日志"
         echo -e "${green}\t0.${plain} 返回主菜单"
-        read -rp "请选择：" choice
+        read -rp "请选择：" choice || return 0
 
         case "$choice" in
             0)
@@ -477,7 +522,7 @@ bbr_menu() {
     echo -e "${green}\t1.${plain} 启用 BBR"
     echo -e "${green}\t2.${plain} 关闭 BBR"
     echo -e "${green}\t0.${plain} 返回主菜单"
-    read -rp "请选择：" choice
+    read -rp "请选择：" choice || return 0
     case "$choice" in
         0)
             show_menu
@@ -502,6 +547,7 @@ disable_bbr() {
     if [[ $(sysctl -n net.ipv4.tcp_congestion_control) != "bbr" ]] || [[ ! $(sysctl -n net.core.default_qdisc) =~ ^(fq|cake)$ ]]; then
         echo -e "${yellow}当前未启用 BBR。${plain}"
         before_show_menu
+        return 0
     fi
 
     if [ -f "/etc/sysctl.d/99-bbr-x-ui.conf" ]; then
@@ -532,6 +578,7 @@ enable_bbr() {
     if [[ $(sysctl -n net.ipv4.tcp_congestion_control) == "bbr" ]] && [[ $(sysctl -n net.core.default_qdisc) =~ ^(fq|cake)$ ]]; then
         echo -e "${green}BBR 已经启用！${plain}"
         before_show_menu
+        return 0
     fi
 
     # 启用 BBR
@@ -672,7 +719,7 @@ show_status() {
             show_enable_status
             ;;
         2)
-            echo -e "Panel state: ${red}Not 安装ed${plain}"
+            echo -e "面板状态：${red}未安装${plain}"
             ;;
     esac
     show_xray_status
@@ -694,7 +741,7 @@ show_enable_status() {
 
 check_xray_status() {
     count=$(ps -ef | grep "xray-linux" | grep -v "grep" | wc -l)
-    if [[ count -ne 0 ]]; then
+    if [[ $count -ne 0 ]]; then
         return 0
     else
         return 1
@@ -738,16 +785,16 @@ show_mtproto_status() {
 }
 
 firewall_menu() {
-    echo -e "${green}\t1.${plain} ${green}安装${plain} 防火墙"
-    echo -e "${green}\t2.${plain} 查看端口规则列表（带编号）"
-    echo -e "${green}\t3.${plain} ${green}开放${plain} 端口"
-    echo -e "${green}\t4.${plain} ${red}删除${plain} 端口 from List"
-    echo -e "${green}\t5.${plain} ${green}启用${plain} 防火墙"
-    echo -e "${green}\t6.${plain} ${red}关闭${plain} 防火墙"
-    echo -e "${green}\t7.${plain} 防火墙 Status"
+    echo -e "${green}\t1.${plain} 安装防火墙"
+    echo -e "${green}\t2.${plain} 查看防火墙端口规则（带编号）"
+    echo -e "${green}\t3.${plain} 开放端口"
+    echo -e "${green}\t4.${plain} 删除端口规则"
+    echo -e "${green}\t5.${plain} 启用防火墙"
+    echo -e "${green}\t6.${plain} 关闭防火墙"
+    echo -e "${green}\t7.${plain} 查看防火墙状态"
     echo -e "${green}\t8.${plain} 允许/禁止 Ping（ICMP）"
     echo -e "${green}\t0.${plain} 返回主菜单"
-    read -rp "请选择：" choice
+    read -rp "请选择：" choice || return 0
     case "$choice" in
         0)
             show_menu
@@ -802,7 +849,7 @@ install_firewall() {
 
     # Check if the firewall is inactive
     if ufw status | grep -q "Status: active"; then
-        echo "防火墙 is already active"
+        echo "防火墙已处于启用状态。"
     else
         echo "正在启用防火墙……"
         # 开放 the necessary ports
@@ -844,7 +891,7 @@ open_ports() {
     done
 
     # Confirm that the ports are opened
-    echo "开放ed the specified ports:"
+    echo "已开放以下端口："
     for port in "${PORT_LIST[@]}"; do
         if [[ $port == *-* ]]; then
             start_port=$(echo $port | cut -d'-' -f1)
@@ -915,7 +962,7 @@ delete_ports() {
         done
 
         # Confirmation of deletion
-        echo "删除d the specified ports:"
+        echo "已删除以下端口规则："
         for port in "${PORT_LIST[@]}"; do
             if [[ $port == *-* ]]; then
                 start_port=$(echo $port | cut -d'-' -f1)
@@ -928,7 +975,7 @@ delete_ports() {
             fi
         done
     else
-        echo "${red}Error:${plain} 选项无效，请输入 1 或 2。" >&2
+        echo "错误：选项无效，请输入 1 或 2。" >&2
         exit 1
     fi
 }
