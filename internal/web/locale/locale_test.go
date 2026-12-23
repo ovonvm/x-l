@@ -81,10 +81,10 @@ func TestParseAllTranslationFiles(t *testing.T) {
 	}
 	for _, tag := range tags {
 		msg, err := i18n.NewLocalizer(bundle, tag.String()).Localize(&i18n.LocalizeConfig{
-			MessageID: "unsavedChanges.discardMessage",
+			MessageID: "login",
 		})
 		if err != nil || msg == "" {
-			t.Fatalf("localize unsavedChanges.discardMessage for %s: msg=%q err=%v", tag, msg, err)
+			t.Fatalf("localize login for %s: msg=%q err=%v", tag, msg, err)
 		}
 	}
 }

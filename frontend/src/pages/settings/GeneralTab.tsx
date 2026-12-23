@@ -433,7 +433,6 @@ export default function GeneralTab({ allSetting, updateSetting }: GeneralTabProp
                   ]}
                 />
               </SettingListItem>
-
             </>
           ),
         },

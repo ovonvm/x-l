@@ -14,7 +14,7 @@ export const DefaultsPayloadSchema = z
     subClashURI: z.string().optional(),
     subClashEnable: z.boolean().optional(),
     pageSize: z.number().optional(),
-      ipLimitEnable: z.boolean().optional(),
+    ipLimitEnable: z.boolean().optional(),
     accessLogEnable: z.boolean().optional(),
     webDomain: z.string().optional(),
     subDomain: z.string().optional(),

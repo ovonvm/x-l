@@ -99,9 +99,7 @@ export function countryName(country?: string): string {
   const code = (country || '').trim().toUpperCase();
   if (!/^[A-Z]{2}$/.test(code)) return '';
   try {
-    return (
-      new Intl.DisplayNames(['zh-CN'], { type: 'region' }).of(code) || code
-    );
+    return new Intl.DisplayNames(['zh-CN'], { type: 'region' }).of(code) || code;
   } catch {
     return code;
   }

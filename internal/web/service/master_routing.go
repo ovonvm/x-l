@@ -96,10 +96,6 @@ func (s *MasterRoutingService) AcceptContext(ctx context.Context, masterGuid str
 	}
 
 	hash := SharedRoutingHash(rules)
-	router, err := json.Marshal(map[string]any{"rules": rules})
-	if err != nil {
-		return "", err
-	}
 
 	// Pre-validate under lock, then release it during geofile downloads so slow
 	// upstreams cannot block other masters or removals.

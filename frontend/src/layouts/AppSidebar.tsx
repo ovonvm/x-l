@@ -307,10 +307,7 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
 
   return (
     <div className="ant-sidebar">
-      <Layout.Sider
-        theme={currentTheme}
-        width={SIDER_WIDTH}
-      >
+      <Layout.Sider theme={currentTheme} width={SIDER_WIDTH}>
         <div className="sider-brand">
           <div className="brand-block">
             <span className="brand-text">x-l</span>
@@ -327,9 +324,7 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
           </div>
         </div>
         <Tooltip
-          title={
-            t('commandPalette.title') || 'Command Palette (Ctrl + K)'
-          }
+          title={t('commandPalette.title') || 'Command Palette (Ctrl + K)'}
           placement="right"
         >
           <button

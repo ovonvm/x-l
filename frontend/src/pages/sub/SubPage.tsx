@@ -133,11 +133,7 @@ export default function SubPage() {
       <Layout className={pageClass}>
         <Layout.Content className="sub-content">
           <Card className="sub-card">
-            <SubHeader
-              title={subTitle}
-              sId={sId}
-              email={clientEmail}
-            />
+            <SubHeader title={subTitle} sId={sId} email={clientEmail} />
             {announce && <Alert type="info" showIcon title={announce} className="sub-announce" />}
             <SubHero {...heroData} />
             {tabs.length > 0 && <Tabs className="sub-tabs" tabBarGutter={24} items={tabs} />}

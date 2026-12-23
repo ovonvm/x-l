@@ -260,4 +260,3 @@ export const HeldBackConfigWithPendingSync: Story = {
     await expect(tooltip).not.toHaveTextContent('Xray Version');
   },
 };
-

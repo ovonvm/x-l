@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Button,
-  ConfigProvider,
-  Form,
-  Input,
-  Layout,
-  Spin,
-  message,
-} from 'antd';
+import { Button, ConfigProvider, Form, Input, Layout, Spin, message } from 'antd';
 import {
   DesktopOutlined,
   KeyOutlined,
@@ -80,7 +72,6 @@ export default function LoginPage() {
     if (isUltra) classes.push('is-ultra');
     return classes.join(' ');
   }, [isDark, isUltra]);
-
 
   const themeIcon =
     mode === 'system' ? (

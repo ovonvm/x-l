@@ -261,7 +261,6 @@ export function useInbounds(summaryMode = false) {
     ],
   );
 
-
   // dbInbounds mirrors the slim query data wrapped as DBInbound instances. The
   // WS handlers rebuild only the rows they touch, so no refetch is needed.
   const [dbInbounds, setDbInbounds] = useState<DBInboundInstance[]>([]);

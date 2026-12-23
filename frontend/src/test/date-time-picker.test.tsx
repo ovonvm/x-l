@@ -54,5 +54,4 @@ describe('DateTimePicker', () => {
     );
     expect(blockedCell?.classList.contains('ant-picker-cell-disabled')).toBe(true);
   });
-
 });

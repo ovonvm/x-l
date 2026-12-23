@@ -160,9 +160,7 @@ export default function OverviewActionBar({
     <span className="ov-state" data-state={status.xray.state}>
       <span className="ov-state-dot" style={{ color: status.xray.color }} />
       <span>{`${t('pages.index.xrayStatus')} · ${stateText}`}</span>
-      {hasVersion && (
-        <span className="ov-state-version ov-mono">{`v${status.xray.version}`}</span>
-      )}
+      {hasVersion && <span className="ov-state-version ov-mono">{`v${status.xray.version}`}</span>}
     </span>
   );
 

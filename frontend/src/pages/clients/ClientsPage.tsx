@@ -1883,13 +1883,9 @@ export default function ClientsPage() {
                               onClose={() => clearOneFilter('expiryFrom')}
                             >
                               {t('pages.clients.expiryTime')}:{' '}
-                              {filters.expiryFrom
-                                ? IntlUtil.formatDate(filters.expiryFrom)
-                                : '…'}
+                              {filters.expiryFrom ? IntlUtil.formatDate(filters.expiryFrom) : '…'}
                               {' → '}
-                              {filters.expiryTo
-                                ? IntlUtil.formatDate(filters.expiryTo)
-                                : '…'}
+                              {filters.expiryTo ? IntlUtil.formatDate(filters.expiryTo) : '…'}
                             </Tag>
                           )}
                           {(filters.usageFromGB || filters.usageToGB) && (

@@ -33,10 +33,7 @@ function Fixture({ width }: { width?: number }) {
     </QueryClientProvider>
   );
   return (
-    <div
-      data-testid="clients-layout-shell"
-      style={width ? { width } : undefined}
-    >
+    <div data-testid="clients-layout-shell" style={width ? { width } : undefined}>
       {content}
     </div>
   );
@@ -442,7 +439,11 @@ async function assertMinResizeContainment(canvasElement: HTMLElement) {
       new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId, clientX: startX }),
     );
     window.dispatchEvent(
-      new PointerEvent('pointermove', { bubbles: true, pointerId, clientX: startX + pointerTravel }),
+      new PointerEvent('pointermove', {
+        bubbles: true,
+        pointerId,
+        clientX: startX + pointerTravel,
+      }),
     );
     window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId }));
   };

@@ -23,4 +23,3 @@ export async function readyI18n() {
   document.documentElement.lang = 'zh-CN';
   return i18next;
 }
-

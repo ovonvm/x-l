@@ -38,7 +38,7 @@ describe('NodeList re-render', () => {
       onProbe: noop,
       onToggleEnable: noop,
       onRestart: noop,
-   };
+    };
     const view = render(<NodeList {...props} />, { wrapper });
     expect(view.getByText('node-1')).toBeTruthy();
 

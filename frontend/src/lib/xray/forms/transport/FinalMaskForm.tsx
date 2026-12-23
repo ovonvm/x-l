@@ -99,9 +99,7 @@ function validateSalamanderPassword(_rule: unknown, value: unknown): Promise<voi
   const bytes = new TextEncoder().encode(typeof value === 'string' ? value : '').length;
   if (bytes >= SALAMANDER_MIN_PSK_BYTES) return Promise.resolve();
   return Promise.reject(
-    new Error(
-      `至少需要 ${SALAMANDER_MIN_PSK_BYTES} 字节；xray-core 会拒绝更短的密码`,
-    ),
+    new Error(`至少需要 ${SALAMANDER_MIN_PSK_BYTES} 字节；xray-core 会拒绝更短的密码`),
   );
 }
 
@@ -586,12 +584,9 @@ function TcpMaskItem({
 }
 
 const XMC_CHANNEL_PATTERN = /^[a-z0-9_.-]+:[a-z0-9/._-]+$/;
-const XMC_YGGDRASIL_HINT =
-  '玩家通过第三方 Yggdrasil API 登录；此时不使用配置档案和密码';
-const XMC_ACCOUNT_HINT =
-  '仅客户端使用该账号登录；在入站中会随链接下发给客户端';
-const XMC_ALLOW_HINT =
-  '仅允许这些玩家连接；留空则允许 API 验证通过的所有玩家。链接中不会包含此项';
+const XMC_YGGDRASIL_HINT = '玩家通过第三方 Yggdrasil API 登录；此时不使用配置档案和密码';
+const XMC_ACCOUNT_HINT = '仅客户端使用该账号登录；在入站中会随链接下发给客户端';
+const XMC_ALLOW_HINT = '仅允许这些玩家连接；留空则允许 API 验证通过的所有玩家。链接中不会包含此项';
 const XMC_PADDING_HINT = '两端应使用相同的填充时序；启用后会替换内置时序';
 const XMC_CHANNEL_HINT = '两端必须使用相同的通道对';
 const XMC_VERSION_HINT =
@@ -1040,9 +1035,7 @@ function validateFragmentLength(_rule: unknown, value: unknown, isLast: boolean)
 function validateFragmentDelayEntry(_rule: unknown, value: unknown): Promise<void> {
   const str = typeof value === 'string' ? value.trim() : String(value ?? '').trim();
   if (str.length === 0) {
-    return Promise.reject(
-      new Error('延迟为必填项；如不需要延迟请删除该行'),
-    );
+    return Promise.reject(new Error('延迟为必填项；如不需要延迟请删除该行'));
   }
   if (!/^\d+(?:-\d+)?$/.test(str)) {
     return Promise.reject(new Error('请输入以毫秒为单位的延迟，例如 10 或 10-20'));
@@ -1243,20 +1236,17 @@ const HEADER_CUSTOM_TCP_GROUPS = [
   },
 ] as const;
 
-const UDP_MODE_HINT =
-  '前缀模式会将头部附加到每个数据包；独立握手模式会先以独立的握手包交换头部';
+const UDP_MODE_HINT = '前缀模式会将头部附加到每个数据包；独立握手模式会先以独立的握手包交换头部';
 const NOISE_RESET_HINT = '再次向目标发送噪声前的秒数；为 0 时只发送一次';
 const NOISE_SCRIPT_HINT =
   '由 xray-core 执行的 Lua 文件，用于生成噪声；该文件需位于 xray 二进制文件旁，启用后会替换噪声列表';
-const DOH_TLS_HINT =
-  '用于 https:// 地址的 tlsSettings，例如填写前置域名的 serverName';
+const DOH_TLS_HINT = '用于 https:// 地址的 tlsSettings，例如填写前置域名的 serverName';
 const DOH_QUIC_HINT = '通过 h3 访问 https:// 地址时使用的 QUIC 参数';
 const REUSE_HINT = '写入前面条目以此名称捕获的字节';
 const TRANSFORM_HINT =
   '表达式树，例如 {"op": "concat", "args": [{"type": "str", "bytes": "OK "}, {"reuse": "nonce"}]}';
 const CAPTURE_HINT = '以某个名称保存此条目写入或读取的字节，供后续条目复用';
-const UDP_HOP_HINT =
-  '作为跳变端口范围向客户端宣告；服务端仅监听自己的端口';
+const UDP_HOP_HINT = '作为跳变端口范围向客户端宣告；服务端仅监听自己的端口';
 
 function HeaderCustomGroups({
   tcpFieldName,
@@ -1609,10 +1599,7 @@ function UdpMaskItem({
                     ]}
                   />
                 </Form.Item>
-                <Form.Item
-                  label="指纹"
-                  name={[fieldName, 'settings', 'tlsConfig', 'fingerprint']}
-                >
+                <Form.Item label="指纹" name={[fieldName, 'settings', 'tlsConfig', 'fingerprint']}>
                   <Select allowClear style={{ width: '100%' }} options={UTLS_FINGERPRINT_OPTIONS} />
                 </Form.Item>
                 <Form.Item
@@ -1861,8 +1848,7 @@ const XDNS_RECORD_TYPE_OPTIONS = [
 
 // Every xdns key needs a registered field: the finalmask watch drops keys without one.
 // Resolvers and extraPoll are read by clients only; a server keeps them for the share link.
-const XDNS_ALPHABET_HINT =
-  '用于在查询名称中承载数据的 32 个字符；两端必须使用相同的字符集';
+const XDNS_ALPHABET_HINT = '用于在查询名称中承载数据的 32 个字符；两端必须使用相同的字符集';
 
 // xray-core 26.12.22 (#7457) lowercases the alphabet, then refuses a repeated character.
 function validateXdnsAlphabet(_rule: unknown, value: unknown): Promise<void> {
@@ -2088,8 +2074,7 @@ function UdpHopSettings({ udpFieldName }: { udpFieldName: number }) {
   );
 }
 
-const TURN_SERVERS_HINT =
-  "承载此出站 UDP 流量的中继服务器，按顺序尝试；未指定端口时使用 3478";
+const TURN_SERVERS_HINT = '承载此出站 UDP 流量的中继服务器，按顺序尝试；未指定端口时使用 3478';
 
 // xray-core 26.12.22 (#7532) needs at least one relay and credentials on each. Every key needs a
 // registered field because the finalmask watch drops keys without one.

@@ -940,9 +940,7 @@ export class FileManager {
 }
 
 export class IntlUtil {
-  static formatDate(
-    date: string | number | Date | null | undefined,
-  ): string {
+  static formatDate(date: string | number | Date | null | undefined): string {
     if (date == null) return '';
     const d = new Date(date);
     if (!isFinite(d.getTime())) return '';

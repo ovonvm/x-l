@@ -1229,9 +1229,7 @@ export default function OutboundsTab({
                     dataIndex: 'lastUpdated',
                     key: 'lastUpdated',
                     render: (v: number) =>
-                      v
-                        ? IntlUtil.formatDate(v * 1000)
-                        : t('pages.xray.outboundSub.never'),
+                      v ? IntlUtil.formatDate(v * 1000) : t('pages.xray.outboundSub.never'),
                   },
                   {
                     title: t('pages.xray.outboundSub.colEnabled'),

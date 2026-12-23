@@ -33,4 +33,3 @@ interface Window {
   X_UI_DB_TYPE?: string;
   __SUB_PAGE_DATA__?: SubPageData;
 }
-

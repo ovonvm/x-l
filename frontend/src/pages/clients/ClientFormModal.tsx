@@ -333,8 +333,7 @@ export default function ClientFormModal({
   } = useClientHwids(client?.email);
   const [hwidsModalOpen, setHwidsModalOpen] = useState(false);
   const [usageHistoryOpen, setUsageHistoryOpen] = useState(false);
-  const hwidDateLabel = (ts: number) =>
-    !ts || ts <= 0 ? '-' : IntlUtil.formatDate(ts);
+  const hwidDateLabel = (ts: number) => (!ts || ts <= 0 ? '-' : IntlUtil.formatDate(ts));
   const fail2ban = useFail2banStatusQuery();
   const limitIpDisabled = !fail2ban.usable;
   const limitIpNotice = getLimitIpNotice(fail2ban, t);

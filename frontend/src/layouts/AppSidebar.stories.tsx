@@ -157,7 +157,7 @@ export const MobileDrawerKeyboard: Story = {
       if (dismiss === 'escape') {
         await userEvent.tab();
         await userEvent.tab();
-        const overview = within(dialog).getByRole('menuitem', { name: "系统状态" });
+        const overview = within(dialog).getByRole('menuitem', { name: '系统状态' });
         expect(overview.closest('[role="menu"]')).toHaveFocus();
         await userEvent.keyboard('{Escape}');
       } else {

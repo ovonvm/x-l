@@ -211,10 +211,7 @@ export default function XrayMetricsModal({ open, onClose }: XrayMetricsModalProp
   const activeMetric = useMemo(() => METRICS.find((m) => m.key === activeKey), [activeKey]);
   const isObservatory = activeKey === OBS_KEY;
   const strokeColor = activeMetric?.stroke || '#008771';
-  const yFormatter = useMemo(
-    () => unitFormatter(activeMetric?.unit ?? ''),
-    [activeMetric],
-  );
+  const yFormatter = useMemo(() => unitFormatter(activeMetric?.unit ?? ''), [activeMetric]);
 
   const activeObsTag = obsTags.find((tg) => tg.tag === obsActiveTag) || null;
 
