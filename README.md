@@ -1,5 +1,7 @@
 该仓库魔改自3x-ui。
 
+使用方法：linux系统x64架构为例 下载release构建包中的 `x-l-linux-amd64.tar.gz` 执行 `tar zxvf x-l-linux-amd64.tar.gz` 进入目录`cd x-ui`授权安装脚本执行权限`chmod +x install.sh`执行安装脚本`./install.sh`按步骤操作即可
+
 剔除了原面板的在线功能和赞助广告。已尽可能实现"不再联网"目标。并非前端简单的修改，前端与后端相关代码文档等全部移除了。
 
 可以看做原项目的离线版本。随原项目更新而进行不定期更新。
